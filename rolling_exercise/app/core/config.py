@@ -11,17 +11,21 @@ logger = logging.getLogger(__name__)
 
 def _normalize_log_level(value: str) -> str:
     level = value.upper()
+
     if level not in constant.LOG_LEVELS:
         raise ValueError(
             f"log_level must be one of: {', '.join(sorted(constant.LOG_LEVELS))}"
         )
+
     return level
 
 
 def _resolve_path_under_root(value: str | Path) -> Path:
     path = Path(value)
+
     if not path.is_absolute():
         path = constant.ROOT_DIR / path
+
     return path
 
 
@@ -45,6 +49,7 @@ class Settings(BaseSettings):
 def get_settings() -> Settings:
     env_path = constant.ROOT_DIR / constant.ENV_FILE_NAME
     kwargs: dict = {}
+
     if env_path.is_file():
         kwargs["_env_file"] = env_path
 
