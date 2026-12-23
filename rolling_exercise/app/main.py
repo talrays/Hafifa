@@ -1,4 +1,5 @@
 from contextlib import asynccontextmanager
+from typing import Dict
 
 from fastapi import FastAPI
 
@@ -21,5 +22,5 @@ app = FastAPI(
 
 
 @app.get("/health", tags=["meta"])
-def health() -> dict[str, str]:
+def health() -> Dict[str, str]:
     return {"status": "ok"}
