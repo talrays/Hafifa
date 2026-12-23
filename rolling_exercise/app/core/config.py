@@ -47,7 +47,7 @@ class Settings(BaseSettings):
 
 
 def get_settings() -> Settings:
-    env_path = constant.ROOT_DIR / constant.ENV_FILE_NAME
+    env_path = constant.ROOT_DIR / ".env"
     kwargs: dict = {}
 
     if env_path.is_file():
