@@ -46,7 +46,7 @@ class Settings(BaseSettings):
         return _resolve_path_under_root(value)
 
 
-def get_settings() -> Settings:
+def _load_settings() -> Settings:
     env_path = constant.ROOT_DIR / ".env"
     kwargs: dict = {}
 
@@ -58,3 +58,6 @@ def get_settings() -> Settings:
     except ValidationError as exc:
         logger.error(f"Missing or invalid configuration:\n{exc}")
         raise
+
+
+settings = _load_settings()
