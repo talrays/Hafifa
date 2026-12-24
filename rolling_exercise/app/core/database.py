@@ -1,10 +1,20 @@
-from collections.abc import Generator
+from collections.abc import AsyncGenerator
 
-from sqlalchemy import Engine, create_engine, event
-from sqlalchemy.orm import Session, sessionmaker
+from sqlalchemy import event
+from sqlalchemy.engine import make_url
+from sqlalchemy.ext.asyncio import (
+    AsyncEngine,
+    AsyncSession,
+    async_sessionmaker,
+    create_async_engine,
+)
 
 from app.core.config import settings
 from app.models import Base
+
+
+def _is_sqlite(database_url: str) -> bool:
+    return make_url(database_url).get_backend_name() == "sqlite"
 
 
 def _enable_sqlite_foreign_keys(
@@ -15,31 +25,24 @@ def _enable_sqlite_foreign_keys(
     cursor.close()
 
 
-def _create_engine(database_url: str) -> Engine:
-    if not database_url.startswith("sqlite"):
-        return create_engine(database_url)
+def _create_engine(database_url: str) -> AsyncEngine:
+    engine = create_async_engine(database_url)
 
-    engine = create_engine(
-        database_url,
-        connect_args={"check_same_thread": False},
-    )
-    event.listen(engine, "connect", _enable_sqlite_foreign_keys)
+    if _is_sqlite(database_url):
+        event.listen(engine.sync_engine, "connect", _enable_sqlite_foreign_keys)
 
     return engine
 
 
 engine = _create_engine(settings.database.database_url)
-SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
+SessionLocal = async_sessionmaker(engine, expire_on_commit=False)
 
 
-def init_db() -> None:
-    Base.metadata.create_all(bind=engine)
+async def init_db() -> None:
+    async with engine.begin() as connection:
+        await connection.run_sync(Base.metadata.create_all)
 
 
-def get_session() -> Generator[Session, None, None]:
-    session = SessionLocal()
-
-    try:
+async def get_session() -> AsyncGenerator[AsyncSession, None]:
+    async with SessionLocal() as session:
         yield session
-    finally:
-        session.close()

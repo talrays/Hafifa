@@ -4,6 +4,7 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, BeforeValidator, ValidationError, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+from sqlalchemy.engine import make_url
 
 from app.core import constant
 
@@ -21,7 +22,14 @@ LogLevel = Annotated[
     BeforeValidator(normalize_log_level),
 ]
 
-_SQLITE_RELATIVE_PREFIX = "sqlite:///"
+_SYNC_TO_ASYNC_DRIVERS = {
+    "sqlite": "sqlite+aiosqlite",
+    "sqlite+pysqlite": "sqlite+aiosqlite",
+    "postgresql": "postgresql+asyncpg",
+    "postgres": "postgresql+asyncpg",
+    "postgresql+psycopg": "postgresql+asyncpg",
+    "postgresql+psycopg2": "postgresql+asyncpg",
+}
 
 
 class LoggingSettings(BaseSettings):
@@ -49,17 +57,21 @@ class DatabaseSettings(BaseSettings):
     @field_validator("database_url")
     @classmethod
     def resolve_database_url(cls, database_url: str) -> str:
-        if (
-            database_url.startswith(_SQLITE_RELATIVE_PREFIX)
-            and not database_url.startswith("sqlite:////")
-            and ":memory:" not in database_url
-        ):
-            relative = database_url.removeprefix(_SQLITE_RELATIVE_PREFIX)
-            path = constant.ROOT_DIR / relative
+        url = make_url(database_url)
+        driver = _SYNC_TO_ASYNC_DRIVERS.get(url.drivername, url.drivername)
+        url = url.set(drivername=driver)
 
-            return f"{_SQLITE_RELATIVE_PREFIX}{path}"
+        if url.get_backend_name() == "sqlite":
+            database = url.database
 
-        return database_url
+            if (
+                database
+                and database != ":memory:"
+                and not Path(database).is_absolute()
+            ):
+                url = url.set(database=str(constant.ROOT_DIR / database))
+
+        return url.render_as_string(hide_password=False)
 
 
 class Settings(BaseModel):
