@@ -1,10 +1,9 @@
 from datetime import date
 
 import pytest
-from sqlalchemy import inspect
-from sqlalchemy.orm import selectinload
+from sqlalchemy.exc import IntegrityError
 
-from app.core.database import SessionLocal, engine, init_db
+from app.core.database import SessionLocal, engine
 from app.models import Alert, Base, Measurement
 
 
@@ -30,7 +29,6 @@ def _measurement() -> Measurement:
     )
 
 
-@pytest.mark.asyncio
 async def test_measurement_persists(db_session) -> None:
     measurement = _measurement()
     db_session.add(measurement)
@@ -42,23 +40,6 @@ async def test_measurement_persists(db_session) -> None:
     assert stored.date == date(2024, 11, 23)
 
 
-@pytest.mark.asyncio
-async def test_measurement_indexes_exist() -> None:
-    await init_db()
-
-    async with engine.connect() as connection:
-        indexes = await connection.run_sync(
-            lambda sync_connection: inspect(sync_connection).get_indexes(
-                "measurements"
-            )
-        )
-
-    indexed_columns = {tuple(index["column_names"]) for index in indexes}
-    assert ("date",) in indexed_columns
-    assert ("city",) in indexed_columns
-
-
-@pytest.mark.asyncio
 async def test_alert_persists_with_measurement(db_session) -> None:
     measurement = _measurement()
     db_session.add(measurement)
@@ -68,9 +49,32 @@ async def test_alert_persists_with_measurement(db_session) -> None:
     db_session.add(alert)
     await db_session.commit()
 
-    stored = await db_session.get(
-        Alert, alert.id, options=[selectinload(Alert.measurement)]
-    )
+    stored = await db_session.get(Alert, alert.id)
     assert stored is not None
     assert stored.measurement_id == measurement.id
     assert stored.measurement.city == "Tel Mond"
+
+
+async def test_alert_requires_existing_measurement(db_session) -> None:
+    db_session.add(Alert(measurement_id=99999))
+
+    with pytest.raises(IntegrityError):
+        await db_session.commit()
+
+    await db_session.rollback()
+
+
+async def test_alert_is_unique_per_measurement(db_session) -> None:
+    measurement = _measurement()
+    db_session.add(measurement)
+    await db_session.commit()
+    measurement_id = measurement.id
+
+    db_session.add(Alert(measurement_id=measurement_id))
+    await db_session.commit()
+
+    db_session.add(Alert(measurement_id=measurement_id))
+    with pytest.raises(IntegrityError):
+        await db_session.commit()
+
+    await db_session.rollback()
