@@ -4,9 +4,9 @@ import pytest
 from sqlalchemy import inspect
 from sqlalchemy.exc import IntegrityError
 
-from app.alerts.models import Alert
 from app.core.database import Base, SessionLocal, engine, init_db
-from app.measurements.models import Measurement
+from app.models.alert import Alert
+from app.models.measurement import Measurement
 
 
 @pytest.fixture
