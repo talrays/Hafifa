@@ -39,19 +39,35 @@ class LoggingSettings(BaseSettings):
         return path
 
 
+class DatabaseSettings(BaseSettings):
+    model_config = SettingsConfigDict(extra="ignore")
+
+    database_url: str
+
+
 class Settings(BaseModel):
     logging: LoggingSettings
+    database: DatabaseSettings
 
 
-def _load_settings() -> Settings:
+def _env_file_kwargs() -> dict:
     env_path = constant.ROOT_DIR / ".env"
     kwargs: dict = {}
 
     if env_path.is_file():
         kwargs["_env_file"] = env_path
 
+    return kwargs
+
+
+def _load_settings() -> Settings:
+    kwargs = _env_file_kwargs()
+
     try:
-        return Settings(logging=LoggingSettings(**kwargs))
+        return Settings(
+            logging=LoggingSettings(**kwargs),
+            database=DatabaseSettings(**kwargs),
+        )
     except ValidationError as exc:
         logger.error(f"Missing or invalid configuration:\n{exc}")
         raise
