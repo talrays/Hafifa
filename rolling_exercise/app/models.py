@@ -23,6 +23,8 @@ class Measurement(Base):
     alert: Mapped["Alert | None"] = relationship(
         back_populates="measurement",
         uselist=False,
+        cascade="all, delete-orphan",
+        lazy="selectin",
     )
 
 
@@ -36,4 +38,7 @@ class Alert(Base):
         nullable=False,
     )
 
-    measurement: Mapped[Measurement] = relationship(back_populates="alert")
+    measurement: Mapped[Measurement] = relationship(
+        back_populates="alert",
+        lazy="selectin",
+    )
