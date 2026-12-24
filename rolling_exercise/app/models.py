@@ -1,13 +1,11 @@
 from datetime import date
-from typing import TYPE_CHECKING
 
-from sqlalchemy import Date, Float, String
-from sqlalchemy.orm import Mapped, mapped_column, relationship
+from sqlalchemy import Date, Float, ForeignKey, String
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
-from app.models.base import Base
 
-if TYPE_CHECKING:
-    from app.models.alert import Alert
+class Base(DeclarativeBase):
+    pass
 
 
 class Measurement(Base):
@@ -26,3 +24,16 @@ class Measurement(Base):
         back_populates="measurement",
         uselist=False,
     )
+
+
+class Alert(Base):
+    __tablename__ = "alerts"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    measurement_id: Mapped[int] = mapped_column(
+        ForeignKey("measurements.id", ondelete="CASCADE"),
+        unique=True,
+        nullable=False,
+    )
+
+    measurement: Mapped[Measurement] = relationship(back_populates="alert")
