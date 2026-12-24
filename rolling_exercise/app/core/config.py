@@ -10,6 +10,7 @@ from app.core import constant
 
 logger = logging.getLogger(__name__)
 
+
 def normalize_log_level(value: object) -> object:
     if isinstance(value, str):
         return value.strip().upper()
@@ -22,18 +23,15 @@ LogLevel = Annotated[
     BeforeValidator(normalize_log_level),
 ]
 
-_SYNC_TO_ASYNC_DRIVERS = {
-    "sqlite": "sqlite+aiosqlite",
-    "sqlite+pysqlite": "sqlite+aiosqlite",
-    "postgresql": "postgresql+asyncpg",
-    "postgres": "postgresql+asyncpg",
-    "postgresql+psycopg": "postgresql+asyncpg",
-    "postgresql+psycopg2": "postgresql+asyncpg",
-}
+_ENV_FILE = constant.ROOT_DIR / ".env"
+_SETTINGS_CONFIG = SettingsConfigDict(
+    env_file=_ENV_FILE if _ENV_FILE.is_file() else None,
+    extra="ignore",
+)
 
 
 class LoggingSettings(BaseSettings):
-    model_config = SettingsConfigDict(extra="ignore")
+    model_config = _SETTINGS_CONFIG
 
     log_file: Path
     log_level: LogLevel
@@ -50,7 +48,7 @@ class LoggingSettings(BaseSettings):
 
 
 class DatabaseSettings(BaseSettings):
-    model_config = SettingsConfigDict(extra="ignore")
+    model_config = _SETTINGS_CONFIG
 
     database_url: str
 
@@ -58,20 +56,21 @@ class DatabaseSettings(BaseSettings):
     @classmethod
     def resolve_database_url(cls, database_url: str) -> str:
         url = make_url(database_url)
-        driver = _SYNC_TO_ASYNC_DRIVERS.get(url.drivername, url.drivername)
-        url = url.set(drivername=driver)
 
-        if url.get_backend_name() == "sqlite":
-            database = url.database
+        if url.get_backend_name() != "sqlite":
+            return database_url
 
-            if (
-                database
-                and database != ":memory:"
-                and not Path(database).is_absolute()
-            ):
-                url = url.set(database=str(constant.ROOT_DIR / database))
+        database = url.database
 
-        return url.render_as_string(hide_password=False)
+        if (
+            database
+            and database != ":memory:"
+            and not Path(database).is_absolute()
+        ):
+            url = url.set(database=str(constant.ROOT_DIR / database))
+            return url.render_as_string(hide_password=False)
+
+        return database_url
 
 
 class Settings(BaseModel):
@@ -79,28 +78,11 @@ class Settings(BaseModel):
     database: DatabaseSettings
 
 
-def _env_file_kwargs() -> dict:
-    env_path = constant.ROOT_DIR / ".env"
-
-    kwargs: dict = {}
-
-    if env_path.is_file():
-        kwargs["_env_file"] = env_path
-
-    return kwargs
-
-
-def _load_settings() -> Settings:
-    kwargs = _env_file_kwargs()
-
-    try:
-        return Settings(
-            logging=LoggingSettings(**kwargs),
-            database=DatabaseSettings(**kwargs),
-        )
-    except ValidationError as exc:
-        logger.error(f"Missing or invalid configuration:\n{exc}")
-        raise
-
-
-settings = _load_settings()
+try:
+    settings = Settings(
+        logging=LoggingSettings(),
+        database=DatabaseSettings(),
+    )
+except ValidationError as exc:
+    logger.error(f"Missing or invalid configuration:\n{exc}")
+    raise
