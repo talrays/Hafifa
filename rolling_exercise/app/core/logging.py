@@ -1,8 +1,11 @@
 import logging
 from pathlib import Path
 
-from app.core import constant
 from app.core.config import LoggingSettings
+
+LOG_RECORD_FORMAT = "{asctime} {levelname} [{name}] {message}"
+LOG_RECORD_DATE_FORMAT = "%Y-%m-%dT%H:%M:%S"
+LOG_FILE_ENCODING = "utf-8"
 
 
 def setup_logging(logging_settings: LoggingSettings) -> None:
@@ -19,12 +22,12 @@ def setup_logging(logging_settings: LoggingSettings) -> None:
         ):
             return
 
-    handler = logging.FileHandler(log_path, encoding=constant.LOG_FILE_ENCODING)
+    handler = logging.FileHandler(log_path, encoding=LOG_FILE_ENCODING)
     handler.setFormatter(
         logging.Formatter(
-            fmt=constant.LOG_RECORD_FORMAT,
+            fmt=LOG_RECORD_FORMAT,
             style="{",
-            datefmt=constant.LOG_RECORD_DATE_FORMAT,
+            datefmt=LOG_RECORD_DATE_FORMAT,
         )
     )
     root.addHandler(handler)
