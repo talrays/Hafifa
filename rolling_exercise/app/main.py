@@ -8,7 +8,7 @@ from app.core.logging import setup_logging
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
-    setup_logging(settings)
+    setup_logging(settings.logging)
     yield
 
 
