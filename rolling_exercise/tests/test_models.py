@@ -2,21 +2,20 @@ from datetime import date
 
 import pytest
 from sqlalchemy import inspect
+from sqlalchemy.orm import selectinload
 
 from app.core.database import SessionLocal, engine, init_db
 from app.models import Alert, Base, Measurement
 
 
 @pytest.fixture
-def db_session():
-    Base.metadata.drop_all(bind=engine)
-    init_db()
-    session = SessionLocal()
+async def db_session():
+    async with engine.begin() as connection:
+        await connection.run_sync(Base.metadata.drop_all)
+        await connection.run_sync(Base.metadata.create_all)
 
-    try:
+    async with SessionLocal() as session:
         yield session
-    finally:
-        session.close()
 
 
 def _measurement() -> Measurement:
@@ -31,34 +30,47 @@ def _measurement() -> Measurement:
     )
 
 
-def test_measurement_persists(db_session) -> None:
+@pytest.mark.asyncio
+async def test_measurement_persists(db_session) -> None:
     measurement = _measurement()
     db_session.add(measurement)
-    db_session.commit()
+    await db_session.commit()
 
-    stored = db_session.get(Measurement, measurement.id)
+    stored = await db_session.get(Measurement, measurement.id)
     assert stored is not None
     assert stored.city == "Tel Mond"
     assert stored.date == date(2024, 11, 23)
 
 
-def test_measurement_indexes_exist(db_session) -> None:
-    indexes = inspect(engine).get_indexes("measurements")
+@pytest.mark.asyncio
+async def test_measurement_indexes_exist() -> None:
+    await init_db()
+
+    async with engine.connect() as connection:
+        indexes = await connection.run_sync(
+            lambda sync_connection: inspect(sync_connection).get_indexes(
+                "measurements"
+            )
+        )
+
     indexed_columns = {tuple(index["column_names"]) for index in indexes}
     assert ("date",) in indexed_columns
     assert ("city",) in indexed_columns
 
 
-def test_alert_persists_with_measurement(db_session) -> None:
+@pytest.mark.asyncio
+async def test_alert_persists_with_measurement(db_session) -> None:
     measurement = _measurement()
     db_session.add(measurement)
-    db_session.commit()
+    await db_session.commit()
 
     alert = Alert(measurement_id=measurement.id)
     db_session.add(alert)
-    db_session.commit()
+    await db_session.commit()
 
-    stored = db_session.get(Alert, alert.id)
+    stored = await db_session.get(
+        Alert, alert.id, options=[selectinload(Alert.measurement)]
+    )
     assert stored is not None
     assert stored.measurement_id == measurement.id
     assert stored.measurement.city == "Tel Mond"
