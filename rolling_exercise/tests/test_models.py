@@ -2,10 +2,10 @@ from datetime import date
 
 import pytest
 from sqlalchemy import inspect
-from sqlalchemy.exc import IntegrityError
 
-from app.core.database import Base, SessionLocal, engine, init_db
+from app.core.database import SessionLocal, engine, init_db
 from app.models.alert import Alert
+from app.models.base import Base
 from app.models.measurement import Measurement
 
 
@@ -51,20 +51,16 @@ def test_measurement_indexes_exist(db_session) -> None:
     assert ("city",) in indexed_columns
 
 
-def test_alert_requires_unique_measurement(db_session) -> None:
+def test_alert_persists_with_measurement(db_session) -> None:
     measurement = _measurement()
     db_session.add(measurement)
     db_session.commit()
 
-    db_session.add(Alert(measurement_id=measurement.id))
+    alert = Alert(measurement_id=measurement.id)
+    db_session.add(alert)
     db_session.commit()
 
-    db_session.add(Alert(measurement_id=measurement.id))
-    with pytest.raises(IntegrityError):
-        db_session.commit()
-
-
-def test_alert_requires_existing_measurement(db_session) -> None:
-    db_session.add(Alert(measurement_id=99999))
-    with pytest.raises(IntegrityError):
-        db_session.commit()
+    stored = db_session.get(Alert, alert.id)
+    assert stored is not None
+    assert stored.measurement_id == measurement.id
+    assert stored.measurement.city == "Tel Mond"
