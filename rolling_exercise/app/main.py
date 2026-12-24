@@ -2,8 +2,6 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
-import app.models.alert  # noqa: F401
-import app.models.measurement  # noqa: F401
 from app.core.config import settings
 from app.core.database import init_db
 from app.core.logging import setup_logging
