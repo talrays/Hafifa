@@ -1,4 +1,4 @@
-from app.models import alert as alert
-from app.models import measurement as measurement
+from app.models.alert import Alert
+from app.models.measurement import Measurement
 
-__all__ = ["alert", "measurement"]
+__all__ = ["Alert", "Measurement"]
