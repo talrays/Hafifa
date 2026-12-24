@@ -4,9 +4,7 @@ import pytest
 from sqlalchemy import inspect
 
 from app.core.database import SessionLocal, engine, init_db
-from app.models.alert import Alert
-from app.models.base import Base
-from app.models.measurement import Measurement
+from app.models import Alert, Base, Measurement
 
 
 @pytest.fixture

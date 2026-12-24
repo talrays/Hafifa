@@ -3,9 +3,8 @@ from collections.abc import Generator
 from sqlalchemy import Engine, create_engine, event
 from sqlalchemy.orm import Session, sessionmaker
 
-import app.models  # noqa: F401
 from app.core.config import settings
-from app.models.base import Base
+from app.models import Base
 
 
 def _enable_sqlite_foreign_keys(
