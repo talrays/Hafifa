@@ -1,15 +1,25 @@
 import logging
 from pathlib import Path
-from typing import Literal
+from typing import Annotated, Literal
 
-from pydantic import BaseModel, ValidationError, field_validator
+from pydantic import BaseModel, BeforeValidator, ValidationError, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from app.core import constant
 
 logger = logging.getLogger(__name__)
 
-LogLevel = Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"]
+def normalize_log_level(value: object) -> object:
+    if isinstance(value, str):
+        return value.strip().upper()
+
+    return value
+
+
+LogLevel = Annotated[
+    Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"],
+    BeforeValidator(normalize_log_level),
+]
 
 
 class LoggingSettings(BaseSettings):
@@ -17,11 +27,6 @@ class LoggingSettings(BaseSettings):
 
     log_file: Path
     log_level: LogLevel
-
-    @field_validator("log_level", mode="before")
-    @classmethod
-    def normalize_log_level(cls, log_level: str) -> str:
-        return log_level.upper()
 
     @field_validator("log_file", mode="before")
     @classmethod
