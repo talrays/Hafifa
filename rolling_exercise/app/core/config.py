@@ -21,6 +21,8 @@ LogLevel = Annotated[
     BeforeValidator(normalize_log_level),
 ]
 
+_SQLITE_RELATIVE_PREFIX = "sqlite:///"
+
 
 class LoggingSettings(BaseSettings):
     model_config = SettingsConfigDict(extra="ignore")
@@ -44,6 +46,21 @@ class DatabaseSettings(BaseSettings):
 
     database_url: str
 
+    @field_validator("database_url")
+    @classmethod
+    def resolve_database_url(cls, database_url: str) -> str:
+        if (
+            database_url.startswith(_SQLITE_RELATIVE_PREFIX)
+            and not database_url.startswith("sqlite:////")
+            and ":memory:" not in database_url
+        ):
+            relative = database_url.removeprefix(_SQLITE_RELATIVE_PREFIX)
+            path = constant.ROOT_DIR / relative
+
+            return f"{_SQLITE_RELATIVE_PREFIX}{path}"
+
+        return database_url
+
 
 class Settings(BaseModel):
     logging: LoggingSettings
@@ -52,6 +69,7 @@ class Settings(BaseModel):
 
 def _env_file_kwargs() -> dict:
     env_path = constant.ROOT_DIR / ".env"
+
     kwargs: dict = {}
 
     if env_path.is_file():
