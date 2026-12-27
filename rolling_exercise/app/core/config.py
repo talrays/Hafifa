@@ -25,7 +25,7 @@ LogLevel = Annotated[
 
 _ENV_FILE = constant.ROOT_DIR / ".env"
 _SETTINGS_CONFIG = SettingsConfigDict(
-    env_file=_ENV_FILE if _ENV_FILE is_file() else None,
+    env_file=_ENV_FILE if _ENV_FILE.is_file() else None,
     extra="ignore",
 )
 
