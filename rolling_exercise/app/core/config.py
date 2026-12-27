@@ -25,7 +25,7 @@ LogLevel = Annotated[
 
 _ENV_FILE = constant.ROOT_DIR / ".env"
 _SETTINGS_CONFIG = SettingsConfigDict(
-    env_file=_ENV_FILE if _ENV_FILE.is_file() else None,
+    env_file=_ENV_FILE if _ENV_FILE is_file() else None,
     extra="ignore",
 )
 
@@ -51,24 +51,19 @@ class DatabaseSettings(BaseSettings):
     model_config = _SETTINGS_CONFIG
 
     database_url: str
+    pool_size: int = 5
+    max_overflow: int = 10
+    pool_timeout: float = 30.0
+    pool_recycle: int = -1
+    pool_pre_ping: bool = False
 
     @field_validator("database_url")
     @classmethod
     def resolve_database_url(cls, database_url: str) -> str:
         url = make_url(database_url)
 
-        if url.get_backend_name() != "sqlite":
-            return database_url
-
-        database = url.database
-
-        if (
-            database
-            and database != ":memory:"
-            and not Path(database).is_absolute()
-        ):
-            url = url.set(database=str(constant.ROOT_DIR / database))
-            return url.render_as_string(hide_password=False)
+        if url.drivername != "postgresql+asyncpg":
+            raise ValueError("DATABASE_URL must use postgresql+asyncpg")
 
         return database_url
 
