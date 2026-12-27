@@ -2,11 +2,8 @@ import logging
 from pathlib import Path
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, BeforeValidator, ValidationError, field_validator
+from pydantic import BeforeValidator, Field, ValidationError
 from pydantic_settings import BaseSettings, SettingsConfigDict
-from sqlalchemy.engine import make_url
-
-from app.core import constant
 
 logger = logging.getLogger(__name__)
 
@@ -23,61 +20,33 @@ LogLevel = Annotated[
     BeforeValidator(normalize_log_level),
 ]
 
-_ENV_FILE = constant.ROOT_DIR / ".env"
-_SETTINGS_CONFIG = SettingsConfigDict(
-    env_file=_ENV_FILE if _ENV_FILE.is_file() else None,
-    extra="ignore",
-)
+
+class AppSettings(BaseSettings):
+    model_config = SettingsConfigDict(
+        env_file=".env",
+        extra="ignore",
+    )
 
 
-class LoggingSettings(BaseSettings):
-    model_config = _SETTINGS_CONFIG
-
+class LoggingSettings(AppSettings):
     log_file: Path
     log_level: LogLevel
-
-    @field_validator("log_file", mode="before")
-    @classmethod
-    def resolve_log_file_path(cls, log_file: str | Path) -> Path:
-        path = Path(log_file)
-
-        if not path.is_absolute():
-            return constant.ROOT_DIR / path
-
-        return path
+    log_record_format: str = "{asctime} {levelname} [{name}] {message}"
+    log_record_date_format: str = "%Y-%m-%dT%H:%M:%S"
+    log_file_encoding: str = "utf-8"
 
 
-class DatabaseSettings(BaseSettings):
-    model_config = _SETTINGS_CONFIG
-
+class DatabaseSettings(AppSettings):
     database_url: str
-    pool_size: int = 5
-    max_overflow: int = 10
-    pool_timeout: float = 30.0
-    pool_recycle: int = -1
-    pool_pre_ping: bool = False
-
-    @field_validator("database_url")
-    @classmethod
-    def resolve_database_url(cls, database_url: str) -> str:
-        url = make_url(database_url)
-
-        if url.drivername != "postgresql+asyncpg":
-            raise ValueError("DATABASE_URL must use postgresql+asyncpg")
-
-        return database_url
 
 
-class Settings(BaseModel):
-    logging: LoggingSettings
-    database: DatabaseSettings
+class Settings(AppSettings):
+    logging: LoggingSettings = Field(default_factory=LoggingSettings)
+    database: DatabaseSettings = Field(default_factory=DatabaseSettings)
 
 
 try:
-    settings = Settings(
-        logging=LoggingSettings(),
-        database=DatabaseSettings(),
-    )
+    settings = Settings()
 except ValidationError as exc:
     logger.error(f"Missing or invalid configuration:\n{exc}")
     raise
