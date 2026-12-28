@@ -1,7 +1,7 @@
 import logging
 from pathlib import Path
 
-from app.core.config import LoggingSettings
+from src.core.config import LoggingSettings
 
 
 def setup_logging(logging_settings: LoggingSettings) -> None:

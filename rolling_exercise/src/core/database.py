@@ -6,8 +6,8 @@ from sqlalchemy.ext.asyncio import (
     create_async_engine,
 )
 
-from app.core.config import settings
-from app.models import Base
+from src.core.config import settings
+from src.models import Base
 
 
 engine = create_async_engine(settings.database.database_url)
