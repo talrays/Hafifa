@@ -2,7 +2,7 @@ import logging
 from pathlib import Path
 from typing import Annotated, Literal
 
-from pydantic import BeforeValidator, Field, ValidationError
+from pydantic import BaseModel, BeforeValidator, ValidationError
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 logger = logging.getLogger(__name__)
@@ -21,14 +21,7 @@ LogLevel = Annotated[
 ]
 
 
-class AppSettings(BaseSettings):
-    model_config = SettingsConfigDict(
-        env_file=".env",
-        extra="ignore",
-    )
-
-
-class LoggingSettings(AppSettings):
+class LoggingSettings(BaseModel):
     log_file: Path
     log_level: LogLevel
     log_record_format: str = "{asctime} {levelname} [{name}] {message}"
@@ -36,13 +29,19 @@ class LoggingSettings(AppSettings):
     log_file_encoding: str = "utf-8"
 
 
-class DatabaseSettings(AppSettings):
+class DatabaseSettings(BaseModel):
     database_url: str
 
 
-class Settings(AppSettings):
-    logging: LoggingSettings = Field(default_factory=LoggingSettings)
-    database: DatabaseSettings = Field(default_factory=DatabaseSettings)
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(
+        env_file=".env",
+        env_nested_delimiter="__",
+        extra="ignore",
+    )
+
+    logging: LoggingSettings
+    database: DatabaseSettings
 
 
 try:
