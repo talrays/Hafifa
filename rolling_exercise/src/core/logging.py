@@ -1,8 +1,7 @@
 import logging
 from pathlib import Path
 
-from app.core import constant
-from app.core.config import LoggingSettings
+from src.core.config import LoggingSettings
 
 
 def setup_logging(logging_settings: LoggingSettings) -> None:
@@ -19,12 +18,12 @@ def setup_logging(logging_settings: LoggingSettings) -> None:
         ):
             return
 
-    handler = logging.FileHandler(log_path, encoding=constant.LOG_FILE_ENCODING)
+    handler = logging.FileHandler(log_path, encoding=logging_settings.log_file_encoding)
     handler.setFormatter(
         logging.Formatter(
-            fmt=constant.LOG_RECORD_FORMAT,
+            fmt=logging_settings.log_record_format,
             style="{",
-            datefmt=constant.LOG_RECORD_DATE_FORMAT,
+            datefmt=logging_settings.log_record_date_format,
         )
     )
     root.addHandler(handler)
