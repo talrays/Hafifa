@@ -2,13 +2,21 @@ from datetime import date
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from src.schemas import AirQualityResponse, BestCityResponse
+from src.schemas import (
+    AirQualityResponse,
+    AqiHistoryResponse,
+    BestCityResponse,
+    CityAverageResponse,
+)
 
 
-async def get_snapshot(
-    session: AsyncSession, city: str, measurement_date: date | None
-) -> AirQualityResponse:
-    """Return the city's aggregated AQI for a date, or the latest stored date."""
+async def list_air_quality(
+    session: AsyncSession,
+    city: str | None,
+    start_date: date | None,
+    end_date: date | None,
+) -> list[AirQualityResponse]:
+    """Return daily AQI for an optional city and date range."""
     raise NotImplementedError
 
 
@@ -17,8 +25,15 @@ async def get_history(
     city: str,
     start_date: date | None,
     end_date: date | None,
-) -> list[AirQualityResponse]:
-    """Return daily aggregated AQI history for a city."""
+) -> list[AqiHistoryResponse]:
+    """Return AQI history for a city."""
+    raise NotImplementedError
+
+
+async def get_city_average(
+    session: AsyncSession, city: str
+) -> CityAverageResponse:
+    """Return the average AQI for a city."""
     raise NotImplementedError
 
 

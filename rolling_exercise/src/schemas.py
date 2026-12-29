@@ -22,11 +22,19 @@ class UploadResponse(BaseModel):
 class AirQualityResponse(BaseModel):
     city: str
     date: date
-    pm25: float
-    no2: float
-    co2: float
     aqi: float
     aqi_level: AqiLevel
+
+
+class AqiHistoryResponse(BaseModel):
+    date: date
+    aqi: float
+    aqi_level: AqiLevel
+
+
+class CityAverageResponse(BaseModel):
+    city: str
+    aqi: float
 
 
 class BestCityResponse(BaseModel):

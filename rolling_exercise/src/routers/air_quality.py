@@ -4,7 +4,13 @@ from fastapi import APIRouter, Depends, File, Query, UploadFile
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.core.database import get_session
-from src.schemas import AirQualityResponse, BestCityResponse, UploadResponse
+from src.schemas import (
+    AirQualityResponse,
+    AqiHistoryResponse,
+    BestCityResponse,
+    CityAverageResponse,
+    UploadResponse,
+)
 from src.services import air_quality as air_quality_service
 from src.services.ingest import ingest_csv
 
@@ -21,19 +27,6 @@ async def upload_air_quality_data(
 
 
 @router.get(
-    "/air-quality",
-    response_model=AirQualityResponse,
-    summary="Get city air quality snapshot",
-)
-async def get_air_quality(
-    city: str,
-    date: date | None = Query(default=None),
-    session: AsyncSession = Depends(get_session),
-) -> AirQualityResponse:
-    return await air_quality_service.get_snapshot(session, city, date)
-
-
-@router.get(
     "/air-quality/best-cities",
     response_model=list[BestCityResponse],
     summary="Get best cities",
@@ -46,7 +39,7 @@ async def get_best_cities(
 
 @router.get(
     "/air-quality/cities/{city}/history",
-    response_model=list[AirQualityResponse],
+    response_model=list[AqiHistoryResponse],
     summary="Get city AQI history",
 )
 async def get_city_history(
@@ -54,7 +47,35 @@ async def get_city_history(
     start_date: date | None = Query(default=None),
     end_date: date | None = Query(default=None),
     session: AsyncSession = Depends(get_session),
-) -> list[AirQualityResponse]:
+) -> list[AqiHistoryResponse]:
     return await air_quality_service.get_history(
+        session, city, start_date, end_date
+    )
+
+
+@router.get(
+    "/air-quality/cities/{city}/average",
+    response_model=CityAverageResponse,
+    summary="Get city AQI average",
+)
+async def get_city_average(
+    city: str,
+    session: AsyncSession = Depends(get_session),
+) -> CityAverageResponse:
+    return await air_quality_service.get_city_average(session, city)
+
+
+@router.get(
+    "/air-quality",
+    response_model=list[AirQualityResponse],
+    summary="Get air quality data",
+)
+async def list_air_quality(
+    city: str | None = Query(default=None),
+    start_date: date | None = Query(default=None),
+    end_date: date | None = Query(default=None),
+    session: AsyncSession = Depends(get_session),
+) -> list[AirQualityResponse]:
+    return await air_quality_service.list_air_quality(
         session, city, start_date, end_date
     )
