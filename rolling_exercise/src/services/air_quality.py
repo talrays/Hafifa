@@ -104,7 +104,32 @@ async def get_history(
     start_date: date | None,
     end_date: date | None,
 ) -> list[AqiHistoryResponse]:
-    raise NotImplementedError
+    city = await _require_city(session, city)
+
+    stmt = _daily_aqi_averages().where(Measurement.city == city)
+    if start_date is not None:
+        stmt = stmt.where(Measurement.date >= start_date)
+    if end_date is not None:
+        stmt = stmt.where(Measurement.date <= end_date)
+    stmt = stmt.order_by(Measurement.date)
+
+    rows = (await session.execute(stmt)).all()
+    history = [
+        AqiHistoryResponse(
+            date=row.date,
+            aqi=float(row.aqi),
+            aqi_level=_aqi_level_from_score(float(row.aqi)),
+        )
+        for row in rows
+    ]
+    logger.info(
+        "Air quality history city=%s start=%s end=%s days=%s",
+        city,
+        start_date,
+        end_date,
+        len(history),
+    )
+    return history
 
 
 async def get_city_average(
