@@ -135,7 +135,16 @@ async def get_history(
 async def get_city_average(
     session: AsyncSession, city: str
 ) -> CityAverageResponse:
-    raise NotImplementedError
+    city = await _require_city(session, city)
+    average = await session.scalar(
+        select(func.avg(Measurement.aqi)).where(Measurement.city == city)
+    )
+    if average is None:
+        raise CityNotFound(city)
+
+    result = CityAverageResponse(city=city, aqi=float(average))
+    logger.info("Air quality average city=%s aqi=%s", result.city, result.aqi)
+    return result
 
 
 async def get_best_cities(session: AsyncSession) -> list[BestCityResponse]:
