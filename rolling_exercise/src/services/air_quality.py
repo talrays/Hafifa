@@ -148,4 +148,20 @@ async def get_city_average(
 
 
 async def get_best_cities(session: AsyncSession) -> list[BestCityResponse]:
-    raise NotImplementedError
+    latest = await session.scalar(select(func.max(Measurement.date)))
+    if latest is None:
+        return []
+
+    rows = (
+        await session.execute(
+            _daily_aqi_averages()
+            .where(Measurement.date == latest)
+            .order_by(func.avg(Measurement.aqi).asc(), Measurement.city.asc())
+            .limit(BEST_CITIES_LIMIT)
+        )
+    ).all()
+    cities = [
+        BestCityResponse(city=row.city, aqi=float(row.aqi)) for row in rows
+    ]
+    logger.info("Best cities date=%s count=%s", latest, len(cities))
+    return cities
