@@ -20,17 +20,12 @@ class MeasurementRow:
     aqi_level: AqiLevel
 
 
-def parse_air_quality_csv(content: bytes) -> tuple[list[MeasurementRow], int]:
+def _parse_air_quality_csv(content: bytes) -> tuple[list[MeasurementRow], int]:
     """Validate CSV rows, skip corrupt data, and score AQI."""
     raise NotImplementedError
 
 
-def score_pollutants(pm25: float, no2: float, co2: float) -> tuple[float, AqiLevel]:
-    """Return (aqi, aqi_level) from the given calculate_aqi function."""
-    raise NotImplementedError
-
-
-async def save_measurements(
+async def _save_measurements(
     session: AsyncSession, rows: list[MeasurementRow]
 ) -> int:
     """Persist valid rows and create alerts when AQI is over ALERT_AQI_THRESHOLD."""
@@ -39,6 +34,6 @@ async def save_measurements(
 
 async def ingest_csv(session: AsyncSession, content: bytes) -> UploadResponse:
     """Parse a CSV upload, persist valid rows, and return save counts."""
-    rows, skipped = parse_air_quality_csv(content)
-    alerts = await save_measurements(session, rows)
+    rows, skipped = _parse_air_quality_csv(content)
+    alerts = await _save_measurements(session, rows)
     return UploadResponse(saved=len(rows), skipped=skipped, alerts=alerts)
