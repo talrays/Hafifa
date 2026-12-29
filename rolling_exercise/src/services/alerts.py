@@ -10,5 +10,5 @@ async def list_alerts(
     measurement_date: date | None,
     city: str | None,
 ) -> list[AlertResponse]:
-    """Return alerts, optionally filtered by date and city."""
     raise NotImplementedError
+
