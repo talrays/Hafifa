@@ -7,15 +7,13 @@ from typing import cast
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from calculate_aqi import calculate_aqi
+from src.core.config import settings
 from src.core.exceptions import CsvFormatError
 from src.dto import MeasurementDTO
 from src.models import Alert, Measurement
 from src.schemas import AqiLevel, UploadResponse
 
 logger = logging.getLogger(__name__)
-
-ALERT_AQI_THRESHOLD = 300
-REQUIRED_COLUMNS = ("date", "city", "PM2.5", "NO2", "CO2")
 
 
 def _parse_air_quality_csv(content: bytes) -> tuple[list[MeasurementDTO], int]:
@@ -25,8 +23,7 @@ def _parse_air_quality_csv(content: bytes) -> tuple[list[MeasurementDTO], int]:
         raise CsvFormatError("Uploaded file is not a usable air-quality CSV.") from exc
 
     reader = csv.DictReader(io.StringIO(text))
-    headers = reader.fieldnames
-    if not headers or any(column not in headers for column in REQUIRED_COLUMNS):
+    if not reader.fieldnames:
         raise CsvFormatError("Uploaded file is not a usable air-quality CSV.")
 
     rows: list[MeasurementDTO] = []
@@ -89,7 +86,7 @@ async def ingest_csv(session: AsyncSession, content: bytes) -> UploadResponse:
     alerts = 0
     for dto in rows:
         measurement = _measurement_from_dto(dto)
-        if measurement.aqi > ALERT_AQI_THRESHOLD:
+        if measurement.aqi > settings.alerts.aqi_threshold:
             measurement.alert = Alert()
             alerts += 1
         session.add(measurement)

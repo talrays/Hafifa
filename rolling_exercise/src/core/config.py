@@ -33,6 +33,10 @@ class DatabaseSettings(BaseModel):
     database_url: str
 
 
+class AlertSettings(BaseModel):
+    aqi_threshold: float
+
+
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
         env_file=".env",
@@ -42,6 +46,7 @@ class Settings(BaseSettings):
 
     logging: LoggingSettings
     database: DatabaseSettings
+    alerts: AlertSettings
 
 
 try:
