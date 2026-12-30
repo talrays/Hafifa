@@ -69,7 +69,6 @@ def _score_pollutants(pm25: float, no2: float, co2: float) -> tuple[float, AqiLe
 
 
 async def ingest_csv(session: AsyncSession, content: bytes) -> UploadResponse:
-    """Parse a CSV upload, persist valid rows, and return save counts."""
     rows, skipped = await asyncio.to_thread(_parse_air_quality_csv, content)
     alerts = 0
     for measurement in rows:
