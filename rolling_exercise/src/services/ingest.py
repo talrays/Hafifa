@@ -82,7 +82,6 @@ def _measurement_from_dto(dto: MeasurementDTO) -> Measurement:
 
 
 async def ingest_csv(session: AsyncSession, content: bytes) -> UploadResponse:
-    """Parse a CSV upload, persist valid rows, and return save counts."""
     rows, skipped = await asyncio.to_thread(_parse_air_quality_csv, content)
     alerts = 0
     for dto in rows:
