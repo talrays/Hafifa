@@ -9,10 +9,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from calculate_aqi import calculate_aqi
 from src.core.exceptions import CsvFormatError
 from src.dto import MeasurementDTO
+from src.models import Alert, Measurement
 from src.schemas import AqiLevel, UploadResponse
 
 logger = logging.getLogger(__name__)
 
+ALERT_AQI_THRESHOLD = 300
 REQUIRED_COLUMNS = ("date", "city", "PM2.5", "NO2", "CO2")
 
 
@@ -69,6 +71,33 @@ def _score_pollutants(pm25: float, no2: float, co2: float) -> tuple[float, AqiLe
     return float(aqi), cast(AqiLevel, aqi_level)
 
 
+def _measurement_from_dto(dto: MeasurementDTO) -> Measurement:
+    return Measurement(
+        date=dto.date,
+        city=dto.city,
+        pm25=dto.pm25,
+        no2=dto.no2,
+        co2=dto.co2,
+        aqi=dto.aqi,
+        aqi_level=dto.aqi_level,
+    )
+
+
 async def ingest_csv(session: AsyncSession, content: bytes) -> UploadResponse:
+    """Parse a CSV upload, persist valid rows, and return save counts."""
     rows, skipped = _parse_air_quality_csv(content)
-    raise NotImplementedError
+    alerts = 0
+    for dto in rows:
+        measurement = _measurement_from_dto(dto)
+        if measurement.aqi > ALERT_AQI_THRESHOLD:
+            measurement.alert = Alert()
+            alerts += 1
+        session.add(measurement)
+    await session.commit()
+    logger.info(
+        "Ingested CSV: saved=%s skipped=%s alerts=%s",
+        len(rows),
+        skipped,
+        alerts,
+    )
+    return UploadResponse(saved=len(rows), skipped=skipped, alerts=alerts)
