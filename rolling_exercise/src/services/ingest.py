@@ -1,3 +1,4 @@
+import asyncio
 import csv
 import io
 import logging
@@ -69,13 +70,13 @@ def _score_pollutants(pm25: float, no2: float, co2: float) -> tuple[float, AqiLe
 
 async def ingest_csv(session: AsyncSession, content: bytes) -> UploadResponse:
     """Parse a CSV upload, persist valid rows, and return save counts."""
-    rows, skipped = _parse_air_quality_csv(content)
+    rows, skipped = await asyncio.to_thread(_parse_air_quality_csv, content)
     alerts = 0
     for measurement in rows:
         if measurement.aqi > settings.alerts.aqi_threshold:
             measurement.alert = Alert()
             alerts += 1
-        session.add(measurement)
+    session.add_all(rows)
     await session.commit()
     logger.info(
         "Ingested CSV: saved=%s skipped=%s alerts=%s",
