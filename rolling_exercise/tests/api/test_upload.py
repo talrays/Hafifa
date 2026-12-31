@@ -26,7 +26,7 @@ async def test_upload_saves_valid_rows(
     aqi, aqi_level = calculate_aqi(10, 20, 2)
     assert measurement.city == "Haifa"
     assert measurement.date == date(2024, 11, 20)
-    assert measurement.aqi == pytest.approx(aqi)
+    assert measurement.aqi == aqi
     assert measurement.aqi_level == aqi_level
     assert measurement.alert is None
 
@@ -72,7 +72,7 @@ async def test_upload_does_not_alert_at_threshold(
     assert response.json() == {"saved": 1, "skipped": 0, "alerts": 0}
 
     measurement = (await db_session.execute(select(Measurement))).scalar_one()
-    assert measurement.aqi == pytest.approx(settings.alerts.aqi_threshold)
+    assert measurement.aqi == settings.alerts.aqi_threshold
     assert measurement.alert is None
 
 
