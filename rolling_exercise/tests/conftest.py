@@ -23,12 +23,6 @@ from src.core.database import get_session
 from src.main import app
 from src.models import Base
 
-CSV_HEADER = "date,city,PM2.5,NO2,CO2"
-
-
-def air_quality_csv(*rows: str, header: str = CSV_HEADER) -> bytes:
-    return ("\n".join((header, *rows)) + "\n").encode()
-
 
 @pytest.fixture
 async def db_engine() -> AsyncGenerator[AsyncEngine, None]:
