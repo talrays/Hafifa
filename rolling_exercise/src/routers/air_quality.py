@@ -32,9 +32,10 @@ async def upload_air_quality_data(
     summary="Get best cities",
 )
 async def get_best_cities(
+    limit: int = Query(default=3, ge=1),
     session: AsyncSession = Depends(get_session),
 ) -> list[BestCityResponse]:
-    return await air_quality_service.get_best_cities(session)
+    return await air_quality_service.get_best_cities(session, limit)
 
 
 @router.get(

@@ -1,7 +1,7 @@
 from fastapi import FastAPI, Request, status
 from fastapi.responses import JSONResponse
 
-from src.core.exceptions import CsvFormatError
+from src.core.exceptions import CityNotFound, CsvFormatError
 
 
 def register_error_handlers(app: FastAPI) -> None:
@@ -13,6 +13,15 @@ def register_error_handlers(app: FastAPI) -> None:
         return JSONResponse(
             status_code=status.HTTP_400_BAD_REQUEST,
             content={"detail": detail},
+        )
+
+    @app.exception_handler(CityNotFound)
+    async def city_not_found(
+        _request: Request, exc: CityNotFound
+    ) -> JSONResponse:
+        return JSONResponse(
+            status_code=status.HTTP_404_NOT_FOUND,
+            content={"detail": str(exc)},
         )
 
     @app.exception_handler(NotImplementedError)
