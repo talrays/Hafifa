@@ -1,5 +1,3 @@
-"""SQLAlchemy ORM models."""
-
 from datetime import date
 
 from sqlalchemy import Date, Float, ForeignKey, String

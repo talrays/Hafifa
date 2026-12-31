@@ -1,3 +1,20 @@
+AQI_LEVEL_THRESHOLDS = (
+    (50, "Good"),
+    (100, "Moderate"),
+    (150, "Unhealthy for Sensitive Groups"),
+    (200, "Unhealthy"),
+    (300, "Very Unhealthy"),
+    (500, "Hazardous"),
+)
+
+
+def aqi_level_from_score(aqi):
+    for threshold, level in AQI_LEVEL_THRESHOLDS:
+        if aqi <= threshold:
+            return level
+    return "Hazardous"
+
+
 def calculate_aqi(pm25, no2, co2):
     pm25_breakpoints = [
         (0, 12, 0, 50),
@@ -37,16 +54,6 @@ def calculate_aqi(pm25, no2, co2):
     co2_aqi = calculate_sub_index(co2, co2_breakpoints)
 
     overall_aqi = max(min(pm25_aqi, 500), 0, min(no2_aqi, 500), 0, min(co2_aqi, 500), 0)
-
-    aqi_thresholds = [
-        (50, "Good"),
-        (100, "Moderate"),
-        (150, "Unhealthy for Sensitive Groups"),
-        (200, "Unhealthy"),
-        (300, "Very Unhealthy"),
-        (500, "Hazardous")
-    ]
-
-    aqi_level = next(level for threshold, level in aqi_thresholds if overall_aqi <= threshold)
+    aqi_level = aqi_level_from_score(overall_aqi)
 
     return overall_aqi, aqi_level
