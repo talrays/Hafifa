@@ -72,28 +72,26 @@ def _score_pollutants(pm25: float, no2: float, co2: float) -> tuple[float, AqiLe
     return float(aqi), cast(AqiLevel, aqi_level)
 
 
-def _measurement_from_dto(dto: MeasurementDTO) -> Measurement:
-    return Measurement(
-        date=dto.date,
-        city=dto.city,
-        pm25=dto.pm25,
-        no2=dto.no2,
-        co2=dto.co2,
-        aqi=dto.aqi,
-        aqi_level=dto.aqi_level,
-    )
-
-
 async def ingest_csv(session: AsyncSession, content: bytes) -> UploadResponse:
     rows, skipped = await asyncio.to_thread(_parse_air_quality_csv, content)
     measurements: list[Measurement] = []
     alerts = 0
     for dto in rows:
-        measurement = _measurement_from_dto(dto)
-        if measurement.aqi > settings.alerts.aqi_threshold:
-            measurement.alert = Alert()
+        over_threshold = dto.aqi > settings.alerts.aqi_threshold
+        if over_threshold:
             alerts += 1
-        measurements.append(measurement)
+        measurements.append(
+            Measurement(
+                date=dto.date,
+                city=dto.city,
+                pm25=dto.pm25,
+                no2=dto.no2,
+                co2=dto.co2,
+                aqi=dto.aqi,
+                aqi_level=dto.aqi_level,
+                alert=Alert() if over_threshold else None,
+            )
+        )
     session.add_all(measurements)
     await session.commit()
     logger.info(
