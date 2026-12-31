@@ -1,5 +1,3 @@
-"""Data transfer objects for the service layer."""
-
 from datetime import date
 
 from pydantic import BaseModel
