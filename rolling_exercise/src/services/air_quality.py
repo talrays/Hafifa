@@ -5,6 +5,7 @@ from typing import cast
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from calculate_aqi import aqi_level_from_score
 from src.core.exceptions import CityNotFound
 from src.models import Measurement
 from src.schemas import (
@@ -19,21 +20,9 @@ logger = logging.getLogger(__name__)
 
 BEST_CITIES_LIMIT = 3
 
-_AQI_LEVEL_THRESHOLDS = (
-    (50, "Good"),
-    (100, "Moderate"),
-    (150, "Unhealthy for Sensitive Groups"),
-    (200, "Unhealthy"),
-    (300, "Very Unhealthy"),
-    (500, "Hazardous"),
-)
-
 
 def _aqi_level_from_score(aqi: float) -> AqiLevel:
-    for threshold, level in _AQI_LEVEL_THRESHOLDS:
-        if aqi <= threshold:
-            return cast(AqiLevel, level)
-    return "Hazardous"
+    return cast(AqiLevel, aqi_level_from_score(aqi))
 
 
 def _daily_aqi_averages():
