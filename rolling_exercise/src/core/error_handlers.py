@@ -3,7 +3,7 @@ from fastapi.responses import JSONResponse
 
 from src.core.exceptions import CsvFormatError
 
-_CSV_FORMAT_ERROR_DETAIL = "Uploaded file is not a usable air-quality CSV."
+_CSV_FORMAT_ERROR_DETAIL = "Failed to parse CSV file."
 
 
 def _csv_format_error_detail(exc: CsvFormatError) -> str:
