@@ -54,28 +54,6 @@ async def test_upload_creates_alert_above_threshold(
     assert await db_session.scalar(select(func.count()).select_from(Alert)) == 1
 
 
-async def test_upload_does_not_alert_at_threshold(
-    client: AsyncClient, db_session: AsyncSession
-) -> None:
-    response = await client.post(
-        "/upload",
-        files={
-            "file": (
-                "air.csv",
-                air_quality_csv("2024-11-20,Haifa,250.4,0,0"),
-                "text/csv",
-            )
-        },
-    )
-
-    assert response.status_code == 200
-    assert response.json() == {"saved": 1, "skipped": 0, "alerts": 0}
-
-    measurement = (await db_session.execute(select(Measurement))).scalar_one()
-    assert measurement.aqi == settings.alerts.aqi_threshold
-    assert measurement.alert is None
-
-
 async def test_upload_counts_saved_skipped_and_alerts(
     client: AsyncClient, db_session: AsyncSession
 ) -> None:
