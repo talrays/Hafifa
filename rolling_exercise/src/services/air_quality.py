@@ -33,12 +33,8 @@ def _daily_aqi_averages():
     )
 
 
-def _normalize_city(city: str) -> str:
-    return city.strip()
-
-
 async def _require_city(session: AsyncSession, city: str) -> str:
-    city = _normalize_city(city)
+    city = city.strip()
     known = await session.scalar(
         select(Measurement.id).where(Measurement.city == city).limit(1)
     )
