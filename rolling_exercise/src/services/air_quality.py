@@ -18,8 +18,6 @@ from src.schemas import (
 
 logger = logging.getLogger(__name__)
 
-BEST_CITIES_LIMIT = 3
-
 
 def _aqi_level_from_score(aqi: float) -> AqiLevel:
     return cast(AqiLevel, aqi_level_from_score(aqi))
@@ -136,7 +134,9 @@ async def get_city_average(
     return result
 
 
-async def get_best_cities(session: AsyncSession) -> list[BestCityResponse]:
+async def get_best_cities(
+    session: AsyncSession, limit: int = 3
+) -> list[BestCityResponse]:
     latest = await session.scalar(select(func.max(Measurement.date)))
     if latest is None:
         return []
@@ -146,7 +146,7 @@ async def get_best_cities(session: AsyncSession) -> list[BestCityResponse]:
             _daily_aqi_averages()
             .where(Measurement.date == latest)
             .order_by(func.avg(Measurement.aqi).asc(), Measurement.city.asc())
-            .limit(BEST_CITIES_LIMIT)
+            .limit(limit)
         )
     ).all()
     cities = [
