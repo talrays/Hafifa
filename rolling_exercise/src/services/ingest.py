@@ -83,13 +83,15 @@ def _measurement_from_dto(dto: MeasurementDTO) -> Measurement:
 
 async def ingest_csv(session: AsyncSession, content: bytes) -> UploadResponse:
     rows, skipped = await asyncio.to_thread(_parse_air_quality_csv, content)
+    measurements: list[Measurement] = []
     alerts = 0
     for dto in rows:
         measurement = _measurement_from_dto(dto)
         if measurement.aqi > settings.alerts.aqi_threshold:
             measurement.alert = Alert()
             alerts += 1
-    session.add_all(rows)
+        measurements.append(measurement)
+    session.add_all(measurements)
     await session.commit()
     logger.info(
         "Ingested CSV: saved=%s skipped=%s alerts=%s",
