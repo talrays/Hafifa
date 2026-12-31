@@ -3,14 +3,10 @@ from fastapi.responses import JSONResponse
 
 from src.core.exceptions import CsvFormatError
 
-_CSV_FORMAT_ERROR_DETAIL = "Failed to parse CSV file."
 
-
-def _csv_format_error_detail(exc: CsvFormatError) -> str:
+def client_error_detail(exc: BaseException, default: str) -> str:
     extra = str(exc).strip()[:500]
-    if extra:
-        return f"{_CSV_FORMAT_ERROR_DETAIL} {extra}"
-    return _CSV_FORMAT_ERROR_DETAIL
+    return f"{default} {extra}" if extra else default
 
 
 def register_error_handlers(app: FastAPI) -> None:
@@ -18,7 +14,7 @@ def register_error_handlers(app: FastAPI) -> None:
     async def csv_format_error(
         _request: Request, exc: CsvFormatError
     ) -> JSONResponse:
-        detail = _csv_format_error_detail(exc)
+        detail = client_error_detail(exc, exc.message)
 
         return JSONResponse(
             status_code=status.HTTP_400_BAD_REQUEST,

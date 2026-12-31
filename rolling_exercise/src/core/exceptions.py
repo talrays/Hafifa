@@ -3,4 +3,4 @@ class AppError(Exception):
 
 
 class CsvFormatError(AppError):
-    pass
+    message = "Failed to parse CSV file."
