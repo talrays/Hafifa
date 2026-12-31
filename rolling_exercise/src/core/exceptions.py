@@ -1,5 +1,5 @@
 class AppError(Exception):
-    pass
+    message: str
 
 
 class CsvFormatError(AppError):
