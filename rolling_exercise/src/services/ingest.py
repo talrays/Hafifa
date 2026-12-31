@@ -16,6 +16,8 @@ from src.schemas import AqiLevel, UploadResponse
 
 logger = logging.getLogger(__name__)
 
+REQUIRED_COLUMNS = ("date", "city", "PM2.5", "NO2", "CO2")
+
 
 def _parse_air_quality_csv(content: bytes) -> tuple[list[MeasurementDTO], int]:
     try:
@@ -24,7 +26,8 @@ def _parse_air_quality_csv(content: bytes) -> tuple[list[MeasurementDTO], int]:
         raise CsvFormatError(str(exc)) from exc
 
     reader = csv.DictReader(io.StringIO(text))
-    if not reader.fieldnames:
+    headers = reader.fieldnames or ()
+    if any(column not in headers for column in REQUIRED_COLUMNS):
         raise CsvFormatError()
 
     rows: list[MeasurementDTO] = []
