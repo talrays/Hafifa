@@ -21,11 +21,11 @@ def _parse_air_quality_csv(content: bytes) -> tuple[list[MeasurementDTO], int]:
     try:
         text = content.decode("utf-8")
     except UnicodeDecodeError as exc:
-        raise CsvFormatError("Uploaded file is not a usable air-quality CSV.") from exc
+        raise CsvFormatError(str(exc)) from exc
 
     reader = csv.DictReader(io.StringIO(text))
     if not reader.fieldnames:
-        raise CsvFormatError("Uploaded file is not a usable air-quality CSV.")
+        raise CsvFormatError()
 
     rows: list[MeasurementDTO] = []
     skipped = 0

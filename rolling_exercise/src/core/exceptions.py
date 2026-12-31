@@ -3,4 +3,4 @@ class AppError(Exception):
 
 
 class CsvFormatError(AppError):
-    """Raised when the uploaded file is not a usable air-quality CSV."""
+    pass
