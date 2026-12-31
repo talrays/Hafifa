@@ -1,10 +1,10 @@
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from src.models import Measurement
+from src.dto import MeasurementDTO
 from src.schemas import UploadResponse
 
 
-def _parse_air_quality_csv(content: bytes) -> tuple[list[Measurement], int]:
+def _parse_air_quality_csv(content: bytes) -> tuple[list[MeasurementDTO], int]:
     raise NotImplementedError
 
 

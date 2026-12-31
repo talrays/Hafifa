@@ -1,3 +1,5 @@
+"""Pydantic schemas for the HTTP API."""
+
 from datetime import date
 from typing import Literal
 
